@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from app import config, db
 from app.modules import catalog, dsp, media
+from app.modules.mdx_onnx import get_mdx_model_path
 
 
 def _make_test_wav_bytes(duration_sec: float = 2.0, sr: int = 44100) -> bytes:
@@ -196,6 +197,7 @@ def test_invalid_upload_returns_400_and_leaves_no_temp_files(isolated_env):
         assert client.get("/api/v1/tracks").json()["total"] == 0
 
 
+@pytest.mark.skipif(not get_mdx_model_path().exists(), reason="Offline MDX ONNX model not present in CI")
 def test_upload_ai_mode_onnx_pipeline(isolated_env, monkeypatch):
     from app.main import app
 
