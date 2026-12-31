@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DAARY — Local Karaoke Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">D</div>
+          <div class="brand-meta">
+            <div class="brand-name">DAARY</div>
+            <div class="brand-sub" data-i18n="brandSub">Karaoke Studio</div>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Navigation">
+          <button class="nav-item active" data-screen="catalog" id="navCatalog">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span data-i18n="navLibrary">Library</span>
+          </button>
+          <button class="nav-item" data-screen="player" id="navPlayer">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            <span data-i18n="navPlayer">Player</span>
+          </button>
+          <button class="nav-item" data-screen="upload" id="navUpload">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span data-i18n="navCreate">Create Karaoke</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="lang-row">
+          <span class="status-label" data-i18n="langLabel">Language</span>
+          <div class="lang-switch" role="group" aria-label="Interface language">
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="ru">RU</button>
+          </div>
+        </div>
+        <div class="status-row">
+          <span class="status-label" data-i18n="statusLibrary">Library</span>
+          <span class="status-value tabular" id="statusTrackCount">0 tracks</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label" data-i18n="statusModelsLabel">AI Models</span>
+          <span class="status-pill" id="statusModels">Checking...</span>
+        </div>
+        <div class="status-row muted-row">
+          <span data-i18n="statusStorage">SQLite • Local</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- Screen 1: Catalog -->
+      <section class="screen active" id="screen-catalog">
+        <div class="screen-header">
+          <div>
+            <h1 data-i18n="catalogHeading">My Library</h1>
+            <p class="subtitle" data-i18n="catalogSub">All instrumentals, vocal guides, and synced lyrics are stored locally next to the app.</p>
+          </div>
+          <button class="btn btn-primary" id="btnGoUpload">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span data-i18n="btnAddTrack">Add Track</span>
+          </button>
+        </div>
+
+        <div class="toolbar" id="catalogToolbar">
+          <div class="search-box">
+            <svg class="ico search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="searchQuery" data-i18n-placeholder="searchPlaceholder" placeholder="Search by title or artist..." autocomplete="off" />
+          </div>
+          <select id="searchField" aria-label="Search field">
+            <option value="all" data-i18n="fieldAll">All fields</option>
+            <option value="title" data-i18n="fieldTitle">Title</option>
+            <option value="artist" data-i18n="fieldArtist">Artist</option>
+            <option value="genre" data-i18n="fieldGenre">Genre</option>
+          </select>
+          <select id="filterGenre" aria-label="Genre">
+            <option value="__all__">All genres</option>
+          </select>
+        </div>
+
+        <!-- Empty Library State (0 tracks total) -->
+        <div class="empty-state hidden" id="catalogEmptyState">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <h2 data-i18n="emptyTitle">Your library is empty</h2>
+          <p data-i18n="emptyBody">Upload any song in MP3, WAV, FLAC, or OGG — DAARY will separate vocals offline for the vocal guide and sync lyrics word-by-word.</p>
+          <button class="btn btn-primary" id="btnEmptyAdd">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span data-i18n="btnEmptyAdd">Add your first track</span>
+          </button>
+        </div>
+
+        <!-- No Search Matches State -->
+        <div class="empty-state compact hidden" id="catalogNoMatches">
+          <h2 data-i18n="noMatchesTitle">Nothing found</h2>
+          <p data-i18n="noMatchesBody">Try adjusting your search query or resetting the genre filter.</p>
+          <button class="btn btn-outline" id="btnResetSearch" data-i18n="btnResetFilters">Reset filters</button>
+        </div>
+
+        <!-- Track Table -->
+        <div class="table-container" id="catalogTableWrap">
+          <div class="table-meta-bar">
+            <span class="muted tabular" id="catalogCount">Found: 0 tracks</span>
+          </div>
+          <div class="table-scroll">
+            <table class="track-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thTrack">Track</th>
+                  <th data-i18n="thArtist">Artist</th>
+                  <th data-i18n="thGenre">Genre</th>
+                  <th data-i18n="thMode">Mode</th>
+                  <th data-i18n="thDuration">Duration</th>
+                  <th class="col-actions" data-i18n="thActions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="catalogBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 2: Karaoke Stage Player -->
+      <section class="screen screen-player" id="screen-player">
+        <div class="player-stage stage-studio" id="playerStage">
+          <canvas id="visualizerCanvas" width="960" height="220"></canvas>
+
+          <div class="stage-layer">
+            <div class="stage-header">
+              <div class="stage-track-info">
+                <h2 id="playerTitle">Select a song from your library</h2>
+                <p id="playerSubtitle" class="stage-sub">Click «Sing» on any track or upload a new song</p>
+              </div>
+              <div class="stage-top-actions">
+                <button class="btn btn-ghost-stage" id="btnEditLrc" disabled>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  <span data-i18n="btnEditLrc">Edit LRC</span>
+                </button>
+                <button class="btn btn-ghost-stage" id="btnDownloadZip" disabled>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                  <span data-i18n="btnDownloadZip">Download ZIP</span>
+                </button>
+                <button class="btn btn-ghost-stage" id="btnBackToCatalog">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                  <span data-i18n="navLibrary">Library</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="lrc-stage" id="lrcBox">
+              <div class="lrc-countdown tabular" id="lrcCountdown"></div>
+              <div class="lrc-prev" id="lrcPrev"></div>
+              <div class="lrc-current" id="lrcCurrent">Choose a track in your library to start singing</div>
+              <div class="lrc-next" id="lrcNext"></div>
+            </div>
+
+            <div class="stage-hints tabular">
+              <span data-i18n="playerShortcuts">Space — pause • ← / → — seek 5s • V — vocal guide</span>
+              <span id="playerFormatHint"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Console Mixer Deck -->
+        <div class="mixer-deck">
+          <audio id="audioInst" crossorigin="anonymous"></audio>
+          <audio id="audioVocal" crossorigin="anonymous"></audio>
+
+          <div class="transport-bar">
+            <button class="btn btn-primary" id="btnPlayPause" disabled>
+              <svg class="ico" id="icoPlay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              <svg class="ico hidden" id="icoPause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              <span id="lblPlayPause">Sing</span>
+            </button>
+            <button class="btn btn-icon" id="btnStop" data-i18n-title="btnStopTitle" title="Stop" disabled>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+            </button>
+            <span class="time-readout tabular" id="timeDisplay">00:00 / 00:00</span>
+            <input type="range" id="seekBar" class="slider slider-seek" min="0" max="100" value="0" step="0.05" disabled />
+          </div>
+
+          <div class="mixer-controls-row">
+            <!-- Vocal Guide Hardware Module -->
+            <div class="vocal-guide-box" id="vocalGuideBox">
+              <button class="btn-mic-toggle" id="btnVocalToggle" type="button" data-i18n-title="vocalToggleTitle" title="Toggle vocal guide (V)" disabled>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+              </button>
+              <span class="control-name" data-i18n="vocalGuideLabel">Vocal Guide</span>
+              <input type="range" id="vocalGuideBar" class="slider slider-vocal" min="0" max="100" step="1" value="0" disabled />
+              <span class="vocal-pct tabular" id="vocalGuidePct">0%</span>
+            </div>
+
+            <!-- Master Volume -->
+            <div class="control-cluster">
+              <svg class="ico muted-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              <input type="range" id="volumeBar" class="slider slider-vol" min="0" max="1" step="0.02" value="0.85" aria-label="Master volume" />
+            </div>
+
+            <!-- Sync Offset -->
+            <div class="control-cluster">
+              <span class="cluster-label" data-i18n="syncLabel">Sync</span>
+              <button class="chip" id="btnSyncMinus" data-i18n-title="syncMinusTitle" title="Lyrics 100 ms earlier" data-i18n="syncMinus">−0.1s</button>
+              <span class="sync-val tabular" id="syncOffsetLabel">+0.15s</span>
+              <button class="chip" id="btnSyncPlus" data-i18n-title="syncPlusTitle" title="Lyrics 100 ms later" data-i18n="syncPlus">+0.1s</button>
+            </div>
+
+            <!-- Stage Lighting -->
+            <div class="control-cluster">
+              <span class="cluster-label" data-i18n="lightingLabel">Light</span>
+              <button class="chip active" data-stage-theme="stage-studio" data-i18n="themeStudio">Studio</button>
+              <button class="chip" data-stage-theme="stage-lamp" data-i18n="themeLamp">Lamp</button>
+              <button class="chip" data-stage-theme="stage-night" data-i18n="themeNight">Night</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 3: Create Karaoke / Upload -->
+      <section class="screen" id="screen-upload">
+        <div class="screen-header">
+          <div>
+            <h1 data-i18n="uploadHeading">Create Karaoke</h1>
+            <p class="subtitle" data-i18n="uploadSub">Upload an audio track up to 50 MB. The temporary source file is automatically deleted after creating the instrumental and vocal guide.</p>
+          </div>
+        </div>
+
+        <form id="uploadForm" class="upload-form">
+          <!-- Drag & Drop Zone -->
+          <label class="dropzone" id="dropzone" for="upFile">
+            <input type="file" id="upFile" accept=".wav,.mp3,.flac,.ogg" required class="sr-only" />
+            <div class="dropzone-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            </div>
+            <div class="dropzone-title" id="dropzoneTitle">Drop WAV, MP3, FLAC, or OGG here</div>
+            <div class="dropzone-sub" id="dropzoneSub">or click to browse from your computer ("Artist - Title" filenames auto-fill)</div>
+          </label>
+
+          <div class="form-grid-2">
+            <label class="field">
+              <span data-i18n="lblTitle">Track title</span>
+              <input type="text" id="upTitle" required maxlength="200" data-i18n-placeholder="phTitle" placeholder="e.g. Summer Night" />
+            </label>
+            <label class="field">
+              <span data-i18n="lblArtist">Artist</span>
+              <input type="text" id="upArtist" required maxlength="150" data-i18n-placeholder="phArtist" placeholder="e.g. Midnight Band" />
+            </label>
+          </div>
+
+          <div class="form-grid-3">
+            <label class="field">
+              <span data-i18n="lblGenre">Genre</span>
+              <input type="text" id="upGenre" value="Pop" maxlength="64" data-i18n-placeholder="phGenre" placeholder="Pop / Rock / Jazz" />
+            </label>
+            <label class="field">
+              <span data-i18n="lblMode">Processing mode</span>
+              <select id="upMode">
+                <option value="ai" selected data-i18n="optModeAi">Studio AI (MDX-Net + Whisper LRC)</option>
+                <option value="fast" data-i18n="optModeFast">Fast DSP (CPU Mid-Side)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="lblSongLang">Song language</span>
+              <select id="upLang">
+                <option value="auto" selected data-i18n="optLangAuto">Auto-detect</option>
+                <option value="en">English</option>
+                <option value="ru">Русский</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span data-i18n="lblLyrics">Lyrics (optional — paste text so Whisper aligns every word accurately to vocals)</span>
+            <textarea id="upLyrics" rows="6" data-i18n-placeholder="phLyrics" placeholder="Paste lyrics line by line, or leave empty for automatic speech recognition..."></textarea>
+          </label>
+
+          <div class="progress-panel hidden" id="dspProgressBox">
+            <div class="progress-head">
+              <span id="dspProgressText">Preparing file...</span>
+              <span class="progress-pct tabular" id="dspProgressPct">10%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="dspProgressFill"></div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btnStartDsp" data-i18n="btnCreateKaraoke">Create Karaoke</button>
+            <button type="button" class="btn btn-outline" id="btnCancelUpload" data-i18n="btnCancel">Cancel</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Edit Track Metadata -->
+  <div class="modal-backdrop hidden" id="modal-edit-track" role="dialog" aria-modal="true" aria-labelledby="editTrackHeading">
+    <div class="modal">
+      <h3 id="editTrackHeading" data-i18n="modalEditTrack">Edit Track</h3>
+      <form id="editTrackForm" class="modal-form">
+        <input type="hidden" id="editTrackId" />
+        <label class="field">
+          <span data-i18n="lblTitle">Track title</span>
+          <input type="text" id="editTrackTitle" required maxlength="200" />
+        </label>
+        <label class="field">
+          <span data-i18n="lblArtist">Artist</span>
+          <input type="text" id="editTrackArtist" required maxlength="150" />
+        </label>
+        <label class="field">
+          <span data-i18n="lblGenre">Genre</span>
+          <input type="text" id="editTrackGenre" required maxlength="64" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close="modal-edit-track" data-i18n="btnCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" data-i18n="btnSave">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit LRC -->
+  <div class="modal-backdrop hidden" id="modal-lrc" role="dialog" aria-modal="true" aria-labelledby="lrcHeading">
+    <div class="modal modal-wide">
+      <h3 id="lrcHeading" data-i18n="modalEditLrc">Edit .LRC Lyrics</h3>
+      <p class="modal-sub" id="lrcFormatSub">Line format: <code>[mm:ss.xx] Lyric line</code> or word tags <code>&lt;mm:ss.xx&gt;Word</code></p>
+      <textarea id="lrcEditorArea" rows="14" class="lrc-textarea"></textarea>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close="modal-lrc" data-i18n="btnCancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btnSaveLrc" data-i18n="btnSaveLrc">Save LRC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Error / Notice -->
+  <div class="modal-backdrop hidden" id="modal-error" role="alertdialog" aria-modal="true" aria-labelledby="errorTitle">
+    <div class="modal modal-error">
+      <h3 id="errorTitle">Error</h3>
+      <p id="errorMessage" class="modal-body-text"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btnErrorOk" data-i18n="btnOk">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

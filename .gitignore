@@ -1,0 +1,23 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# PyInstaller build artifacts & local backups
+build/
+dist/
+backup_v1_storage/
+*.log
+
+# Local runtime storage (SQLite DB, user audio, downloaded AI models)
+storage/
+
+# Local environment & agent workspace files
+.env
+.env.example
+.agents/
+.impeccable/
+HANDOFF.md
+docs/superpowers/
